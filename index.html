@@ -35,12 +35,31 @@ body.light-theme header{background:linear-gradient(135deg,#e8ecf5,#dde2f0);}
 .hint-badge b{color:var(--gold);}
 
 /* ── MAIN LAYOUT ── */
-.main{display:grid;grid-template-columns:240px 1fr 1fr;flex:1;min-height:0;overflow:hidden;}
+.main{display:grid;grid-template-columns:300px 1fr 1fr;flex:1;min-height:0;overflow:hidden;}
 
 /* ── LEFT PANEL ── */
 .panel-left{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
 .panel-left::-webkit-scrollbar{width:3px;}
 .panel-left::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+/* 分類欄（桌機版）：左邊一條圖示分類，右邊只顯示目前分類的按鈕；手機版沿用橫向工具列 */
+.side-rail{display:none;}
+.side-pan{display:contents;}
+@media(min-width:769px){
+  .panel-left{flex-direction:row;overflow:hidden;}
+  .side-rail{display:flex;flex-direction:column;gap:2px;width:62px;flex-shrink:0;padding:6px 4px;border-right:1px solid var(--border);overflow-y:auto;}
+  .side-rail::-webkit-scrollbar{width:0;}
+  .side-rail button{background:none;border:none;border-radius:8px;padding:7px 0;cursor:pointer;color:var(--text2);font-family:inherit;font-size:9px;text-align:center;transition:background .15s;}
+  .side-rail button span{display:block;font-size:19px;line-height:1.3;}
+  .side-rail button:hover{background:var(--surface2);}
+  .side-rail button.on{background:var(--surface2);color:var(--gold);}
+  .side-pan{display:block;flex:1;min-width:0;overflow-y:auto;}
+  .side-pan::-webkit-scrollbar{width:3px;}
+  .side-pan::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+  .side-pan .section-group{display:none;border-bottom:none;}
+  .side-pan .section-group.active{display:block;}
+  .side-pan .section-header{cursor:default;}
+  .side-pan .section-header:hover{background:none;}
+}
 
 .section-group{border-bottom:1px solid var(--border);}
 .section-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;cursor:pointer;user-select:none;transition:background .15s;}
@@ -437,15 +456,35 @@ textarea#editor.dragging{border:2px dashed var(--gold)!important;}
   /* ── 左側面板：橫向捲動工具列 ── */
   .panel-left {
     border-right:none; border-bottom:1px solid var(--border);
-    overflow-x:auto; overflow-y:hidden;
-    display:flex; flex-direction:row;
-    max-height:72px; min-height:60px;
+    overflow:hidden;
+    display:flex; flex-direction:column;
     flex-shrink:0;
-    padding:4px 6px; gap:0;
-    scroll-behavior:smooth;
-    -webkit-overflow-scrolling:touch;
+    padding:0; gap:0;
   }
   .panel-left::-webkit-scrollbar{ display:none; }
+  /* 分類標籤列：點選分類，下方工具列只顯示該分類的按鈕 */
+  .side-rail {
+    display:flex; flex-direction:row; gap:5px; flex-shrink:0;
+    padding:6px 8px 4px; overflow-x:auto; -webkit-overflow-scrolling:touch;
+  }
+  .side-rail::-webkit-scrollbar{ display:none; }
+  .side-rail button {
+    flex-shrink:0; display:flex; align-items:center; gap:4px;
+    padding:5px 12px; border:none; border-radius:15px;
+    background:var(--surface2); color:var(--text2);
+    font-family:inherit; font-size:12px; white-space:nowrap;
+    touch-action:manipulation;
+  }
+  .side-rail button span { font-size:14px; }
+  .side-rail button.on { background:var(--gold); color:#000; font-weight:700; }
+  .side-pan {
+    display:flex; flex-direction:row; flex-shrink:0; min-height:60px; max-height:72px;
+    overflow-x:auto; overflow-y:hidden; padding:0 6px 4px;
+    scroll-behavior:smooth; -webkit-overflow-scrolling:touch;
+  }
+  .side-pan::-webkit-scrollbar{ display:none; }
+  .side-pan .section-group { display:none; }
+  .side-pan .section-group.active { display:flex; }
   .section-group {
     display:flex; flex-direction:row; align-items:stretch;
     border-bottom:none; border-right:1px solid var(--border);
@@ -1502,6 +1541,7 @@ const COLORS=['#000000','#ffffff','#ef4444','#f97316','#eab308','#22c55e','#3b82
 /* ═══════════════════════════════════════════
    BUILD LEFT PANEL
 ═══════════════════════════════════════════ */
+let _sideActive=0; // 桌機版目前選取的分類（重建側欄時保留）
 function buildLeftPanel(){
   const SYM_HINT=lang==='zh'?'⚠ 內容不可含 & = ` \' " ( ) + - / < >，[]可用於嵌套語法':'⚠ No special chars: & = ` \' " ( ) + - / < > ([] allowed for nested BBCode)';
   const NOTE_HINT=lang==='zh'?'⚠ 僅限一行，不可含特殊符號（& = ` \' " ( ) + - / < >）':'⚠ One line only, no special chars';
@@ -1509,49 +1549,43 @@ function buildLeftPanel(){
   const panel=document.getElementById('leftPanel');
   panel.innerHTML='';
   const sections=[
-    {key:'layout',title:lang==='zh'?'📐 基本排版':'📐 Layout',tags:[
+    {key:'layout',short:lang==='zh'?'排版':'Layout',title:lang==='zh'?'📐 基本排版':'📐 Layout',tags:[
       {tag:'xhr',icon:'➖',label:lang==='zh'?'金色分隔線':'Gold Divider',code:'xhr',simple:true},
-      {tag:'xgold',icon:'🏷',label:lang==='zh'?'章節標題':'Section Title',code:'xgold',wrap:true,hint:SYM_HINT},
       {tag:'xcenter',icon:'⬛',label:lang==='zh'?'置中標題':'Center Title',code:'xcenter',wrap:true,hint:SYM_HINT},
       {tag:'xgban',icon:'🟨',label:lang==='zh'?'金色橫幅':'Gold Banner',code:'xgban',wrap:true,hint:SYM_HINT},
       {tag:'xsmall',icon:'🔡',label:lang==='zh'?'小字補充':'Small Text',code:'xsmall',wrap:true},
       {tag:'textfx',icon:'✨',label:lang==='zh'?'文字特效':'Text FX',code:'特效',modal:true},
       {tag:'xmarquee',icon:'📜',label:lang==='zh'?'跑馬燈':'Marquee',code:'xmove/omove',modal:true},
+      {tag:'xtable',icon:'📋',label:lang==='zh'?'表格':'Table',code:'xthead/xtr',modal:true},
     ]},
-    {key:'callout',title:lang==='zh'?'💡 提示框':'💡 Callouts',tags:[
+    {key:'callout',short:lang==='zh'?'提示框':'Callouts',title:lang==='zh'?'💡 提示框':'💡 Callouts',tags:[
       {tag:'xnote',icon:'📌',label:lang==='zh'?'重點框（黃）':'Note (Yellow)',code:'xnote',wrap:true,hint:NOTE_HINT},
       {tag:'xwarn',icon:'⚠️',label:lang==='zh'?'警告框（紅）':'Warning (Red)',code:'xwarn',wrap:true,hint:SYM_HINT},
       {tag:'xblue',icon:'🔵',label:lang==='zh'?'技術提示（藍）':'Info (Blue)',code:'xblue',wrap:true,hint:SYM_HINT},
       {tag:'xgreen',icon:'✅',label:lang==='zh'?'成功訊息（綠）':'Success (Green)',code:'xgreen',wrap:true,hint:SYM_HINT},
       {tag:'xred',icon:'🚫',label:lang==='zh'?'禁止事項（紅）':'Forbidden (Red)',code:'xred',wrap:true,hint:SYM_HINT},
+      {tag:'xgold',icon:'🏅',label:lang==='zh'?'標題條(金)':'Title Bar (Gold)',code:'xgold',wrap:true,hint:SYM_HINT},
       {tag:'xinfo',icon:'ℹ️',label:lang==='zh'?'蘋果藍資訊框':'Apple Blue Info',code:'xinfo',wrap:true,hint:SYM_HINT},
-      {tag:'xgold',icon:'🏅',label:lang==='zh'?'金色標題條':'Gold Title',code:'xgold',wrap:true,hint:SYM_HINT},
       {tag:'xspoiler',icon:'🔽',label:lang==='zh'?'劇透文字':'Spoiler',code:'xspoiler',modal:true},
       {tag:'xglass',icon:'🪟',label:lang==='zh'?'蘋果灰玻璃感':'Apple Glass',code:'xglass',wrap:true,hint:SYM_HINT},
       {tag:'xcard',icon:'🃏',label:lang==='zh'?'卡片':'Card',code:'xcard',modal:true,hint:SYM_HINT},
     ]},
-    {key:'quote',title:lang==='zh'?'💬 引用':'💬 Quote',tags:[
-      {tag:'xquote',icon:'｜',label:lang==='zh'?'引用框 type1':'Quote type1',code:'xquote',wrap:true,hint:SYM_HINT},
-      {tag:'quote',icon:'「」',label:lang==='zh'?'引用框 type2':'Quote type2',code:'quote',wrap:true},
-    ]},
-    {key:'badge',title:lang==='zh'?'🏷 標籤與評分':'🏷 Tags & Rating',tags:[
+    {key:'badge',short:lang==='zh'?'標籤':'Tags',title:lang==='zh'?'🏷 標籤與評分':'🏷 Tags & Rating',tags:[
       {tag:'xtag',icon:'🔖',label:lang==='zh'?'標籤':'Tag',code:'xtag',wrap:true,hint:SYM_HINT},
       {tag:'xrate',icon:'⭐',label:lang==='zh'?'評分':'Rating',code:'xrate',modal:true,hint:SYM_HINT},
       {tag:'xbtn',icon:'🔘',label:lang==='zh'?'按鈕連結':'Button Link',code:'xbtn',modal:true,hint:BTN_HINT},
+      {tag:'xquote',icon:'｜',label:lang==='zh'?'引用框 type1':'Quote type1',code:'xquote',wrap:true,hint:SYM_HINT},
+      {tag:'quote',icon:'「」',label:lang==='zh'?'引用框 type2':'Quote type2',code:'quote',wrap:true},
+      {tag:'dialog',icon:'🗨',label:lang==='zh'?'對話泡泡':'Chat Bubbles',code:'xleft/xright',modal:true},
     ]},
-    {key:'media',title:lang==='zh'?'🎬 多媒體':'🎬 Media',tags:[
-      {tag:'xyoutube',icon:'▶️',label:'YouTube',code:'xyoutube',modal:true},
-      {tag:'xsyoutube',icon:'📱',label:lang==='zh'?'YouTube直立':'YouTube Vert.',code:'xsyoutube',modal:true},
-      {tag:'xmp4',icon:'🎥',label:'MP4 影片',code:'xmp4',modal:true},
-      {tag:'xvmp4',icon:'📹',label:lang==='zh'?'直立 MP4':'Vert. MP4',code:'xvmp4',modal:true},
+    {key:'media',short:lang==='zh'?'影音':'Media',title:lang==='zh'?'🎬 影音':'🎬 Media',tags:[
+      {tag:'xyoutube',icon:'▶️',label:'YouTube',code:'xyoutube/xsyoutube',modal:true},
+      {tag:'xmp4',icon:'🎥',label:lang==='zh'?'MP4影片':'MP4 Video',code:'xmp4/xvmp4',modal:true},
       {tag:'xtiktok',icon:'🎶',label:'TikTok',code:'xtiktok',modal:true},
       {tag:'xmp3',icon:'🎵',label:'MP3 音樂',code:'xmp3',modal:true},
       {tag:'xsound',icon:'🔊',label:'SoundCloud',code:'xsound',modal:true},
       {tag:'xsendvid',icon:'📺',label:'Sendvid',code:'xsendvid',modal:true},
-      {tag:'xmap',icon:'🗺',label:lang==='zh'?'地圖座標':'Map Coord',code:'xmap',modal:true},
-      {tag:'xmaplink',icon:'📍',label:lang==='zh'?'地點名稱':'Map Place',code:'xmaplink',modal:true},
-    ]},
-    {key:'image',title:lang==='zh'?'🖼 圖片':'🖼 Images',tags:[
+      {tag:'xmap',icon:'🗺',label:lang==='zh'?'GoogleMap(地圖)':'Google Map',code:'xmap/xmaplink',modal:true},
       {tag:'ximg_center',icon:'🖼',label:lang==='zh'?'置中大圖':'Center Image',code:'ximg',modal:true},
       {tag:'ximg',icon:'🎨',label:lang==='zh'?'插入美圖':'Insert Image',code:'美圖',modal:true},
       {tag:'postimages',icon:'📤',label:lang==='zh'?'Postimages 上傳':'Postimages Upload',code:'半自動',modal:true,gold:true},
@@ -1559,23 +1593,26 @@ function buildLeftPanel(){
       {tag:'imge',icon:'🌄',label:lang==='zh'?'im.ge 自動上傳':'im.ge Upload',code:'自動',modal:true,gold:true},
       {tag:'gallery',icon:'🗂',label:lang==='zh'?'圖庫':'Gallery',code:'gallery',modal:true,gold:false},
     ]},
-    {key:'dialog',title:lang==='zh'?'💬 對話':'💬 Dialog',tags:[
-      {tag:'dialog',icon:'🗨',label:lang==='zh'?'對話泡泡':'Chat Bubbles',code:'xleft/xright',modal:true},
-    ]},
-    {key:'table',title:lang==='zh'?'📊 表格':'📊 Table',tags:[
-      {tag:'xtable',icon:'📋',label:lang==='zh'?'表格':'Table',code:'xthead/xtr',modal:true},
-    ]},
-    {key:'hide',title:lang==='zh'?'🔒 加密':'🔒 Hide',tags:[
+    {key:'hide',short:lang==='zh'?'加密':'Hide',title:lang==='zh'?'🔒 加密':'🔒 Hide',tags:[
       {tag:'hide',icon:'🔐',label:lang==='zh'?'加密內容':'Hidden Content',code:'hide',modal:true},
       {tag:'sell',icon:'💰',label:lang==='zh'?'販售':'Sell',code:'sell',modal:true},
     ]},
   ];
 
-  sections.forEach(sec=>{
+  const rail=document.createElement('div');rail.className='side-rail';
+  const pan=document.createElement('div');pan.className='side-pan';
+  panel.appendChild(rail);panel.appendChild(pan);
+  if(_sideActive>=sections.length)_sideActive=0;
+  sections.forEach((sec,si)=>{
+    const rb=document.createElement('button');
+    rb.innerHTML=`<span>${sec.title.split(' ')[0]}</span>${sec.short}`;
+    rb.title=sec.title;
+    rb.onclick=()=>{_sideActive=si;[...rail.children].forEach((b,j)=>b.classList.toggle('on',j===si));[...pan.children].forEach((g,j)=>g.classList.toggle('active',j===si));pan.scrollLeft=0;};
+    rail.appendChild(rb);
     const grp=document.createElement('div');
     grp.className='section-group';
-    grp.innerHTML=`<div class="section-header" onclick="toggleSection(this)">
-      <span class="sec-title">${sec.title}</span><span class="sec-arrow">▼</span>
+    grp.innerHTML=`<div class="section-header">
+      <span class="sec-title">${sec.title}（${sec.tags.length}）</span>
     </div>
     <div class="section-body" id="sec-${sec.key}"></div>`;
     const body=grp.querySelector('.section-body');
@@ -1589,11 +1626,11 @@ function buildLeftPanel(){
       else{btn.onclick=()=>openModal(t_.tag);}
       body.appendChild(btn);
     });
-    panel.appendChild(grp);
+    pan.appendChild(grp);
   });
+  rail.children[_sideActive].classList.add('on');
+  pan.children[_sideActive].classList.add('active');
 }
-
-function toggleSection(header){header.classList.toggle('collapsed');const body=header.nextElementSibling;body.classList.toggle('hidden');}
 
 /* ═══════════════════════════════════════════
    MODAL ENGINE
@@ -1609,7 +1646,7 @@ function openModal(tag){
     xnote:'📌 重點框',xwarn:'⚠️ 警告框',xblue:'🔵 技術提示',xgreen:'✅ 成功訊息',xred:'🚫 禁止事項',xinfo:'ℹ️ 蘋果藍資訊框',xglass:'🪟 蘋果灰玻璃感',
     xcard:'🃏 卡片',quote:'「」引用框 type2（框格）',xquote:'｜引用框 type1（斜體）',
     textfx:'✨ 文字特效',xmarquee:'📜 跑馬燈',xrate:'⭐ 評分',xbtn:'🔘 按鈕連結',
-    xyoutube:'▶️ YouTube 長影片',xsyoutube:'📱 YouTube直立影片',xmp4:'🎥 MP4 影片',xvmp4:'📹 直立 MP4',xmp3:'🎵 MP3 音樂',xtiktok:'🎶 TikTok',xsound:'🔊 SoundCloud',xsendvid:'📺 Sendvid 影片',xmap:'🗺 地圖座標（xmap）',xmaplink:'📍 地點名稱（xmaplink）',
+    xyoutube:'▶️ YouTube',xmp4:'🎥 MP4 影片',xmp3:'🎵 MP3 音樂',xtiktok:'🎶 TikTok',xsound:'🔊 SoundCloud',xsendvid:'📺 Sendvid 影片',xmap:'🗺 GoogleMap(地圖)',
     xspoiler:'🔽 劇透文字（xspoiler）',xsmall:'🔡 小字補充（xsmall）',ximg:'🖼 插入圖片',postimages:'📤 Postimages 半自動上傳',catbox:'🐱 貓盒 Catbox 上傳',
     dialog:'🗨 對話泡泡',xtable:'📋 表格',hide:'🔐 加密內容',sell:'💰 販售（sell）',
     size:'A↕ 文字大小',colorpicker:'🎨 顏色選擇',
@@ -1648,17 +1685,26 @@ function openModal(tag){
     case 'xbtn':
       html=`<div style="font-size:11px;color:#e06c75;background:rgba(224,108,117,.08);border:1px solid rgba(224,108,117,.25);border-radius:6px;padding:7px 11px;margin-bottom:10px;">⚠️ URL 不可包含 <b style="font-family:'JetBrains Mono',monospace;">&amp;</b> 符號，否則語法失效。</div>
       <label>URL（不可含 &amp; 符號）</label><input id="f1" placeholder="https://example.com"><label>按鈕文字</label><input id="f2" value="${esc(selVal)}" placeholder="點我查看">`;break;
-    case 'xyoutube':case 'xsyoutube':
-      html=`<label>貼上 YouTube 網址或影片 ID</label><input id="f1" placeholder="https://youtu.be/xxxxx 或 11碼ID" oninput="prevYT('${tag}')">
-      <div id="ytPrev" style="margin-top:6px;font-size:11px;min-height:14px;font-family:'JetBrains Mono',monospace;color:#22c55e;word-break:break-all;"></div>
-      <div id="ytErr" style="font-size:11px;color:#ef4444;min-height:14px;"></div>
-      <div id="ytEmbed" style="margin-top:8px;"></div>`;break;
+    case 'xyoutube':
+      html=`<div style="font-size:11px;color:var(--text2);margin-bottom:2px;">兩個欄位可只填一個，也可以同時填兩個（會依序插入）。<br>
+貼上 YouTube 網址或影片 ID<br>
+</div>
+      <label>YouTube影片</label><input id="f1" placeholder="https://youtu.be/xxxxx 或 11碼ID" oninput="prevYT2(1,'xyoutube')">
+      <div id="ytPrev1" style="margin-top:6px;font-size:11px;min-height:14px;font-family:'JetBrains Mono',monospace;color:#22c55e;word-break:break-all;"></div>
+      <div id="ytErr1" style="font-size:11px;color:#ef4444;min-height:14px;"></div>
+      <div id="ytEmbed1" style="margin-top:4px;"></div>
+      <label>YouTube直立影片(Shorts)</label><input id="f2" placeholder="https://youtube.com/shorts/xxxxx 或 11碼ID" oninput="prevYT2(2,'xsyoutube')">
+      <div id="ytPrev2" style="margin-top:6px;font-size:11px;min-height:14px;font-family:'JetBrains Mono',monospace;color:#22c55e;word-break:break-all;"></div>
+      <div id="ytErr2" style="font-size:11px;color:#ef4444;min-height:14px;"></div>
+      <div id="ytEmbed2" style="margin-top:4px;"></div>`;break;
     case 'xtiktok':
       html=`<label>貼上 TikTok 網址或影片 ID</label><input id="f1" placeholder="https://www.tiktok.com/@user/video/xxxxx 或 數字ID" oninput="prevTT()">
       <div id="ttPrev" style="margin-top:6px;font-size:11px;min-height:14px;font-family:'JetBrains Mono',monospace;color:#22c55e;word-break:break-all;"></div>
       <div id="ttErr" style="font-size:11px;color:#ef4444;min-height:14px;"></div>`;break;
-    case 'xmp4':case 'xvmp4':
-      html=`<label>影片連結網址（.mp4）</label><input id="f1" placeholder="https://...mp4">`;break;
+    case 'xmp4':
+      html=`<div style="font-size:11px;color:var(--text2);margin-bottom:2px;">兩個欄位可只填一個，也可以同時填兩個（會依序插入）。</div>
+      <label>MP4影片（.mp4 連結網址）</label><input id="f1" placeholder="https://...mp4">
+      <label>直立MP4影片（.mp4 連結網址）</label><input id="f2" placeholder="https://...mp4">`;break;
     case 'xmp3':
       html=`<label>音檔連結網址（.mp3）</label><input id="f1" placeholder="https://...mp3">`;break;
     case 'xsound':
@@ -1671,10 +1717,10 @@ function openModal(tag){
       <div id="svErr" style="font-size:11px;color:#ef4444;min-height:14px;"></div>
       <div id="svEmbed" style="margin-top:8px;"></div>`;break;
     case 'xmap':
-      html=`<label>座標（緯度,經度 格式）</label><input id="f1" placeholder="例：25.0330,121.5654">
-      <div style="margin-top:6px;font-size:11px;color:var(--text2);">可從 Google Maps 點右鍵取得座標，貼上即可。</div>`;break;
-    case 'xmaplink':
-      html=`<label>地點名稱</label><input id="f1" placeholder="例：台北 101">
+      html=`<div style="font-size:11px;color:var(--text2);margin-bottom:2px;">兩個欄位可只填一個，也可以同時填兩個（會依序插入）。</div>
+      <label>地圖座標（緯度,經度 格式）</label><input id="f1" placeholder="例：25.0330,121.5654">
+      <div style="margin-top:6px;font-size:11px;color:var(--text2);">可從 Google Maps 點右鍵取得座標，貼上即可。</div>
+      <label>地點名稱</label><input id="f2" placeholder="例：台北 101">
       <div style="margin-top:6px;font-size:11px;color:var(--text2);">輸入地點名稱，論壇會自動連結至 Google Maps 搜尋。</div>`;break;
     case 'ximg_center':
       html=`
@@ -2019,7 +2065,7 @@ let selectedColor='#f0b429';
 function selectColor(c){selectedColor=c;document.getElementById('colorVal').textContent=c;document.getElementById('colorVal').style.color=c;const prev=document.getElementById('colorPreview');if(prev){if(colorModalTag==='color')prev.style.color=c;else prev.style.background=c;}document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('active'));const sw=document.querySelector(`.color-swatch[title="${c}"]`);if(sw)sw.classList.add('active');}
 
 /* youtube preview */
-function prevYT(type){const v=document.getElementById('f1').value;const id=extractYTId(v);const prev=document.getElementById('ytPrev');const err=document.getElementById('ytErr');const embed=document.getElementById('ytEmbed');if(!v.trim()){prev.textContent='';err.textContent='';embed.innerHTML='';return;}if(id){prev.textContent=`✅ ID：${id} → [${type}]${id}[/${type}]`;err.textContent='';embed.innerHTML=`<iframe class="yt-embed" src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe>`;}else{prev.textContent='';err.textContent='❌ 無法解析影片 ID，請確認網址';embed.innerHTML='';}}
+function prevYT2(n,type){const v=document.getElementById('f'+n).value;const id=extractYTId(v);const prev=document.getElementById('ytPrev'+n);const err=document.getElementById('ytErr'+n);const embed=document.getElementById('ytEmbed'+n);if(!v.trim()){prev.textContent='';err.textContent='';embed.innerHTML='';return;}if(id){prev.textContent=`✅ ID：${id} → [${type}]${id}[/${type}]`;err.textContent='';const st=type==='xsyoutube'?'width:110px;aspect-ratio:9/16;':'width:100%;max-width:260px;aspect-ratio:16/9;';embed.innerHTML=`<iframe style="${st}border:none;border-radius:6px;" src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe>`;}else{prev.textContent='';err.textContent='❌ 無法解析影片 ID，請確認網址';embed.innerHTML='';}}
 function prevTT(){const v=document.getElementById('f1').value;const id=extractTTId(v);const prev=document.getElementById('ttPrev');const err=document.getElementById('ttErr');if(!v.trim()){prev.textContent='';err.textContent='';return;}if(id){prev.textContent=`✅ ID：${id} → [xtiktok]${id}[/xtiktok]`;err.textContent='';}else{prev.textContent='';err.textContent='❌ 無法解析 TikTok ID，請確認網址';}}
 /* 通用：把 [img]/[/img] 替換成指定標籤，或直接包裹網址 */
 function convertImgTag(raw, tag){
@@ -2425,14 +2471,33 @@ function confirmInsert(){
     case 'quote':case 'xquote': code=`[${currentTag}]${g('f1')}[/${currentTag}]\n`;break;
     case 'xrate': code=`[xrate]${g('f1')}[/xrate]\n`;break;
     case 'xbtn': code=`[xbtn=${g('f1')}]${g('f2')}[/xbtn]\n`;break;
-    case 'xyoutube':case 'xsyoutube':{const id=extractYTId(g('f1'));if(!id){showToast('❌ 無法解析 YouTube ID');return;}addToGallery(id,'yt');code=`[${currentTag}]${id}[/${currentTag}]\n`;break;}
+    case 'xyoutube':{
+      const items=[];
+      for(const [t,fid,nm] of [['xyoutube','f1','YouTube影片'],['xsyoutube','f2','YouTube直立影片(Shorts)']]){
+        const raw=g(fid);if(!raw)continue;
+        const id=extractYTId(raw);if(!id){showToast(`❌ 無法解析「${nm}」的 YouTube ID`);return;}
+        items.push([t,id]);
+      }
+      if(!items.length){showToast('❌ 請至少填寫一個欄位');return;}
+      items.forEach(([t,id])=>{addToGallery(id,'yt');code+=`[${t}]${id}[/${t}]\n`;});
+      break;
+    }
     case 'xtiktok':{const id=extractTTId(g('f1'));if(!id){showToast('❌ 無法解析 TikTok ID');return;}addToGallery(id,'tt');code=`[xtiktok]${id}[/xtiktok]\n`;break;}
-    case 'xmp4':case 'xvmp4':{const u=g('f1');if(u)addToGallery(u,'vid');code=`[${currentTag}]${u}[/${currentTag}]\n`;break;}
+    case 'xmp4':{
+      const items=[['xmp4',g('f1')],['xvmp4',g('f2')]].filter(x=>x[1]);
+      if(!items.length){showToast('❌ 請至少填寫一個欄位');return;}
+      items.forEach(([t,u])=>{addToGallery(u,'vid');code+=`[${t}]${u}[/${t}]\n`;});
+      break;
+    }
     case 'xmp3': code=`[xmp3]${g('f1')}[/xmp3]\n`;break;
     case 'xsound': code=`[xsound]${g('f1')}[/xsound]\n`;break;
     case 'xsendvid':{const id=extractSendvidId(g('f1'));if(!id){showToast('❌ 無法解析 Sendvid ID');return;}addToGallery(id,'sendvid');code=`[xsendvid]${id}[/xsendvid]\n`;break;}
-    case 'xmap': code=`[xmap]${g('f1')}[/xmap]\n`;break;
-    case 'xmaplink': code=`[xmaplink]${g('f1')}[/xmaplink]\n`;break;
+    case 'xmap':{
+      const items=[['xmap',g('f1')],['xmaplink',g('f2')]].filter(x=>x[1]);
+      if(!items.length){showToast('❌ 請至少填寫一個欄位');return;}
+      items.forEach(([t,v])=>{code+=`[${t}]${v}[/${t}]\n`;});
+      break;
+    }
     case 'ximg_center':{
       // 置中大圖：偵測論壇外連格式或直接網址
       const el=document.getElementById('xcenterInput');
