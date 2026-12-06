@@ -511,7 +511,7 @@ textarea#editor.dragging{border:2px dashed var(--gold)!important;}
     flex:1; min-height:0;
     display:flex; flex-direction:column; overflow:hidden;
   }
-  .format-toolbar { gap:2px; padding:4px 6px; flex-shrink:0; overflow-x:auto; flex-wrap:nowrap; }
+  .format-toolbar { gap:3px; padding:4px 6px; flex-shrink:0; flex-wrap:wrap; }
   .format-toolbar::-webkit-scrollbar{ display:none; }
   .fmt-btn { padding:3px 7px; font-size:11px; flex-shrink:0; touch-action:manipulation; }
   textarea#editor {
@@ -1686,9 +1686,7 @@ function openModal(tag){
       html=`<div style="font-size:11px;color:#e06c75;background:rgba(224,108,117,.08);border:1px solid rgba(224,108,117,.25);border-radius:6px;padding:7px 11px;margin-bottom:10px;">⚠️ URL 不可包含 <b style="font-family:'JetBrains Mono',monospace;">&amp;</b> 符號，否則語法失效。</div>
       <label>URL（不可含 &amp; 符號）</label><input id="f1" placeholder="https://example.com"><label>按鈕文字</label><input id="f2" value="${esc(selVal)}" placeholder="點我查看">`;break;
     case 'xyoutube':
-      html=`<div style="font-size:11px;color:var(--text2);margin-bottom:2px;">兩個欄位可只填一個，也可以同時填兩個（會依序插入）。<br>
-貼上 YouTube 網址或影片 ID<br>
-</div>
+      html=`<div style="font-size:11px;color:var(--text2);margin-bottom:2px;">兩個欄位可只填一個，也可以同時填兩個（會依序插入）。</div>
       <label>YouTube影片</label><input id="f1" placeholder="https://youtu.be/xxxxx 或 11碼ID" oninput="prevYT2(1,'xyoutube')">
       <div id="ytPrev1" style="margin-top:6px;font-size:11px;min-height:14px;font-family:'JetBrains Mono',monospace;color:#22c55e;word-break:break-all;"></div>
       <div id="ytErr1" style="font-size:11px;color:#ef4444;min-height:14px;"></div>
