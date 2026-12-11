@@ -45,6 +45,11 @@ body.light-theme header{background:linear-gradient(135deg,#e8ecf5,#dde2f0);}
 .side-rail{display:none;}
 .side-pan{display:contents;}
 .side-collapse{display:none;}
+#mobileDock{display:none;}
+.side-collapse .sc-m{display:none;}
+.side-kb{display:none;}
+.side-btns{display:flex;gap:6px;align-items:center;}
+.format-toolbar .fmt-plus{display:none;}
 @media(min-width:769px){
   .panel-left{flex-direction:row;overflow:hidden;}
   .side-rail{display:flex;flex-direction:column;gap:2px;width:62px;flex-shrink:0;padding:6px 4px;border-right:1px solid var(--border);overflow-y:auto;}
@@ -471,21 +476,6 @@ textarea#editor.dragging{border:2px dashed var(--gold)!important;}
     padding:0; gap:0;
   }
   .panel-left::-webkit-scrollbar{ display:none; }
-  /* 分類標籤列：點選分類，下方工具列只顯示該分類的按鈕 */
-  .side-rail {
-    display:flex; flex-direction:row; gap:5px; flex-shrink:0;
-    padding:6px 8px 4px; overflow-x:auto; -webkit-overflow-scrolling:touch;
-  }
-  .side-rail::-webkit-scrollbar{ display:none; }
-  .side-rail button {
-    flex-shrink:0; display:flex; align-items:center; gap:4px;
-    padding:5px 12px; border:none; border-radius:15px;
-    background:var(--surface2); color:var(--text2);
-    font-family:inherit; font-size:12px; white-space:nowrap;
-    touch-action:manipulation;
-  }
-  .side-rail button span { font-size:14px; }
-  .side-rail button.on { background:var(--gold); color:#000; font-weight:700; }
   .side-pan {
     display:flex; flex-direction:row; flex-shrink:0; min-height:60px; max-height:72px;
     overflow-x:auto; overflow-y:hidden; padding:0 6px 4px;
@@ -553,6 +543,46 @@ textarea#editor.dragging{border:2px dashed var(--gold)!important;}
   }
   .panel-four.open { transform:translateY(0); }
   .float-btns-merged { bottom:16px; right:16px; }
+
+  /* ══ 方案B：底部分類列＋功能抽屜；輸入(鍵盤開啟)時收合上方區塊 ══ */
+  body { height:var(--vvh,100vh); }
+  body:not(.split-mode) { padding-bottom:calc(54px + var(--sheetH,0px)); }  /* .main 為 flex:1，改用 body 預留底部分類列與抽屜的空間 */
+  body.kb-open:not(.split-mode) { padding-bottom:0; }
+  body.split-mode { padding-bottom:calc(54px + var(--sheetH,0px)); }
+  #mobileDock { display:flex; position:fixed; left:0; right:0; bottom:0; height:54px; z-index:95;
+    background:var(--surface); border-top:1px solid var(--border); }
+  #mobileDock button { flex:1; background:none; border:none; color:var(--text2); font:inherit; font-size:9px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:4px 0; touch-action:manipulation; }
+  #mobileDock button span { font-size:19px; line-height:1.2; }
+  #mobileDock button.on { color:var(--gold); }
+  body.kb-open #mobileDock { display:none; }
+  .panel-left { position:fixed; left:0; right:0; bottom:54px; max-height:50vh; z-index:90;
+    transform:translateY(130%); transition:transform .22s cubic-bezier(.4,0,.2,1); visibility:hidden;
+    border:none; border-top:1px solid var(--gold); border-radius:14px 14px 0 0;
+    background:var(--surface); box-shadow:0 -8px 24px rgba(0,0,0,.5); }
+  body.sheet-open .panel-left { transform:translateY(0); visibility:visible; }
+  .side-pan { display:block; flex:1 1 auto; min-height:0; max-height:none; overflow-x:hidden; overflow-y:auto; padding:0 6px 8px; }
+  .side-pan .section-group.active { display:block; border-right:none; }
+  .side-pan .section-body { display:grid !important; grid-template-columns:repeat(4,1fr); gap:6px; padding:4px 2px; }
+  .side-pan .tag-btn { min-width:0; padding:9px 2px 7px; border:1px solid var(--border); border-radius:8px;
+    background:var(--surface2); white-space:normal; text-align:center; justify-content:center; }
+  .side-pan .tag-btn .label { line-height:1.25; word-break:break-all; }
+  .float-btns, .float-btns-merged { bottom:68px; }
+  .side-pan .section-header { display:flex; align-items:center; justify-content:space-between; padding:6px 10px 2px; }
+  .side-pan .section-header .sec-title { font-size:11px; }
+  .side-pan .side-collapse { display:inline-block; background:none; border:1px solid var(--border); border-radius:12px; color:var(--text2); font-family:inherit; font-size:11px; padding:3px 12px; touch-action:manipulation; }
+  .side-pan .side-kb { display:inline-block; background:none; border:1px solid var(--border); border-radius:12px; color:var(--text2); font-family:inherit; font-size:11px; padding:3px 12px; touch-action:manipulation; }
+  .side-collapse .sc-d { display:none; }
+  .side-collapse .sc-m { display:inline; }
+  @media (max-height:700px) { body.sheet-open .panel-mid > .panel-header, body.sheet-open .editor-footer { display:none; } }
+  body.kb-open.kb-nometrics .format-toolbar { order:0; border-top:none; border-bottom:1px solid var(--border); }
+  .format-toolbar { display:none; }
+  body.fmt-open .format-toolbar { display:flex; }
+  body.kb-open .format-toolbar { display:flex; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; order:8; border-top:1px solid var(--border); }
+  body.kb-open .format-toolbar .fmt-plus { display:inline-flex; background:var(--gold); color:#000; font-weight:700; border-color:var(--gold); }
+  body.kb-open textarea#editor { order:5; }
+  body.kb-open .panel-mid > .panel-header, body.kb-open .editor-footer { display:none; }
+  body.kb-open .float-btns, body.kb-open .float-btns-merged, body.sheet-open .float-btns, body.sheet-open .float-btns-merged { display:none !important; }
 }
 </style>
 </head>
@@ -571,6 +601,7 @@ textarea#editor.dragging{border:2px dashed var(--gold)!important;}
   </div>
 </header>
 
+<div id="mobileDock"></div>
 <div class="main" id="mainGrid">
 <!-- ═══ LEFT PANEL ═══ -->
 <div class="panel-left" id="leftPanel"></div>
@@ -591,6 +622,7 @@ textarea#editor.dragging{border:2px dashed var(--gold)!important;}
 
   <!-- 格式工具列 -->
   <div class="format-toolbar">
+    <button class="fmt-btn fmt-plus" onclick="openSheetFromTyping()" title="插入功能">＋ 插入</button>
     <button class="fmt-btn" onclick="undoAction()" title="復原 Ctrl+Z">↩</button>
     <button class="fmt-btn" onclick="redoAction()" title="取消復原 Ctrl+Y">↪</button>
     <div class="fmt-sep"></div>
@@ -1423,7 +1455,7 @@ function toggleSplitMerge(){
     panelRight.style.borderTop='';
     if(splitFloat)splitFloat.style.display='none';
     if(mergedFloat)mergedFloat.style.display='flex';
-    if(!isMobile) main.style.gridTemplateColumns='240px 1fr';
+    if(!isMobile) main.style.gridTemplateColumns=sideCols(true);
     else main.style.gridTemplateColumns='1fr';
     splitBtn.textContent='分欄';
     previewBtn.style.display='';
@@ -1443,7 +1475,7 @@ function toggleSplitMerge(){
       panelRight.style.display='flex';
       panelRight.style.flexDirection='column';
       panelRight.style.borderTop='';
-      main.style.gridTemplateColumns='240px 1fr 1fr';
+      main.style.gridTemplateColumns=sideCols(false);
     } else {
       // 手機：加 split-mode class，CSS 控制版面
       document.body.classList.add('split-mode');
@@ -1552,7 +1584,73 @@ const COLORS=['#000000','#ffffff','#ef4444','#f97316','#eab308','#22c55e','#3b82
 ═══════════════════════════════════════════ */
 let _sideActive=0; // 桌機版目前選取的分類（重建側欄時保留）
 let _sideCollapsed=false; // 桌機版側欄是否收起（只剩分類欄）
-function setSideCollapsed(v){_sideCollapsed=v;document.body.classList.toggle('side-collapsed',v);}
+function sideCols(merged){const w=_sideCollapsed?63:300;return merged?`${w}px 1fr`:`${w}px 1fr 1fr`;}
+function setSideCollapsed(v){_sideCollapsed=v;document.body.classList.toggle('side-collapsed',v);const m=document.getElementById('mainGrid');if(m&&window.innerWidth>768&&m.style.gridTemplateColumns)m.style.gridTemplateColumns=sideCols(isMerged);}
+/* ── 手機版：底部分類列＋功能抽屜 ── */
+function sideCollapseClick(){if(window.innerWidth<=768)closeSheet();else setSideCollapsed(true);}
+function buildMobileDock(sections){
+  const d=document.getElementById('mobileDock');if(!d)return;
+  d.innerHTML=sections.map((s,i)=>`<button data-i="${i}" onclick="dockPick(${i})"><span>${s.title.split(' ')[0]}</span>${s.short}</button>`).join('')+`<button id="dockFmt" onclick="dockFmt()"><span>Aa</span>${lang==='zh'?'格式':'Format'}</button>`;
+  syncDock();
+}
+function setEditorKb(allow){const e=document.getElementById('editor');if(!e)return;if(allow)e.removeAttribute('inputmode');else e.setAttribute('inputmode','none');}
+function syncDock(){
+  const d=document.getElementById('mobileDock');if(!d)return;
+  const open=document.body.classList.contains('sheet-open');
+  d.querySelectorAll('button[data-i]').forEach(b=>b.classList.toggle('on',open&&+b.dataset.i===_sideActive));
+  const f=document.getElementById('dockFmt');if(f)f.classList.toggle('on',document.body.classList.contains('fmt-open'));
+  const sh=document.getElementById('leftPanel');
+  document.documentElement.style.setProperty('--sheetH',(open&&window.innerWidth<=768&&sh)?Math.round(sh.getBoundingClientRect().height)+'px':'0px');
+}
+/* 抽屜開著時：輸入框仍可捲動、可選取文字，但不跳出鍵盤（inputmode=none）；只有手動按「收起」或再點同分類才會收起 */
+function openSheet(){const b=document.body;b.classList.add('sheet-open');b.classList.remove('kb-open','kb-nometrics');setEditorKb(false);syncDock();}
+function closeSheet(){const e=document.getElementById('editor');document.body.classList.remove('sheet-open');setEditorKb(true);if(e&&document.activeElement===e)e.blur();syncDock();}
+function dockPick(i){
+  if(document.body.classList.contains('sheet-open')&&_sideActive===i){closeSheet();return;}
+  const rb=document.querySelectorAll('#leftPanel .side-rail button')[i];if(rb)rb.click();
+  openSheet();
+}
+/* ⌨ 鍵盤：一步完成「收起抽屜＋叫出鍵盤」，保留原本的選取範圍/游標位置 */
+function sheetToKeyboard(){
+  const e=document.getElementById('editor');if(!e)return;
+  const s=e.selectionStart,t=e.selectionEnd;
+  document.body.classList.remove('sheet-open');setEditorKb(true);syncDock();
+  if(document.activeElement===e)e.blur();
+  e.focus();try{e.setSelectionRange(s,t);}catch(_){}
+  if(window.updateMobileKb){window.updateMobileKb();setTimeout(window.updateMobileKb,350);setTimeout(window.updateMobileKb,700);}
+}
+function dockFmt(){document.body.classList.toggle('fmt-open');syncDock();}
+function openSheetFromTyping(){const a=document.activeElement;if(a&&a.blur)a.blur();openSheet();}
+/* 輸入模式：以「輸入框取得焦點」為準（不依賴鍵盤高度量測）。
+   能量到鍵盤高度（visualViewport 有縮小）→ 格式列貼在鍵盤上方；
+   量不到（例如在 iframe／部分 App 內建瀏覽器）→ 格式列改放輸入框上方，並預估鍵盤高度縮短版面，確保格式列與游標一定看得到 */
+function initMobileKeyboard(){
+  const mq=window.matchMedia('(max-width:768px)'),vv=window.visualViewport,root=document.documentElement,ed=document.getElementById('editor');
+  let baseH=window.innerHeight,focusAt=0,metricsSeen=false;
+  const editing=()=>{const a=document.activeElement;return !!a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!['checkbox','radio','button','range','color','file','submit'].includes(a.type)));};
+  function update(){
+    const b=document.body;
+    if(!mq.matches){root.style.removeProperty('--vvh');root.style.removeProperty('--sheetH');b.style.transform='';b.classList.remove('kb-open','kb-nometrics','sheet-open','fmt-open');setEditorKb(true);return;}
+    const h=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
+    if(!editing())baseH=Math.max(window.innerHeight,vv?vv.height+vv.offsetTop:0);
+    const hasM=editing()&&(baseH-(h+top))>120;if(hasM)metricsSeen=true;
+    const settled=Date.now()-focusAt>450;
+    const typing=document.activeElement===ed&&!b.classList.contains('sheet-open')&&(!metricsSeen||hasM||!settled);
+    const nometrics=typing&&!hasM&&!metricsSeen&&settled;
+    b.classList.toggle('kb-open',typing);b.classList.toggle('kb-nometrics',nometrics);
+    if(hasM){root.style.setProperty('--vvh',h+'px');b.style.transform=top>0?`translateY(${top}px)`:'';}
+    else if(nometrics){const land=window.innerWidth>window.innerHeight;const est=land?window.innerHeight*0.52:Math.min(Math.max(window.innerHeight*0.42,250),380);root.style.setProperty('--vvh',Math.round(window.innerHeight-est)+'px');b.style.transform='';}
+    else{root.style.setProperty('--vvh',window.innerHeight+'px');b.style.transform='';}
+    syncDock();
+  }
+  if(vv){vv.addEventListener('resize',update);vv.addEventListener('scroll',update);}
+  window.addEventListener('resize',update);
+  document.addEventListener('focusin',e=>{if(e.target===ed)focusAt=Date.now();setTimeout(update,60);setTimeout(update,520);});
+  document.addEventListener('focusout',()=>setTimeout(update,250));
+  mq.addEventListener?mq.addEventListener('change',update):mq.addListener(update);
+  window.updateMobileKb=update;
+  update();
+}
 function buildLeftPanel(){
   const SYM_HINT=lang==='zh'?'⚠ 內容不可含 & = ` \' " ( ) + - / < >，[]可用於嵌套語法':'⚠ No special chars: & = ` \' " ( ) + - / < > ([] allowed for nested BBCode)';
   const NOTE_HINT=lang==='zh'?'⚠ 僅限一行，不可含特殊符號（& = ` \' " ( ) + - / < >）':'⚠ One line only, no special chars';
@@ -1618,13 +1716,13 @@ function buildLeftPanel(){
     const rb=document.createElement('button');
     rb.innerHTML=`<span>${sec.title.split(' ')[0]}</span>${sec.short}`;
     rb.title=sec.title;
-    rb.onclick=()=>{setSideCollapsed(false);_sideActive=si;[...rail.children].forEach((b,j)=>b.classList.toggle('on',j===si));[...pan.children].forEach((g,j)=>g.classList.toggle('active',j===si));pan.scrollLeft=0;};
+    rb.onclick=()=>{setSideCollapsed(false);_sideActive=si;[...rail.children].forEach((b,j)=>b.classList.toggle('on',j===si));[...pan.children].forEach((g,j)=>g.classList.toggle('active',j===si));pan.scrollLeft=0;syncDock();};
     rail.appendChild(rb);
     const grp=document.createElement('div');
     grp.className='section-group';
     grp.innerHTML=`<div class="section-header">
       <span class="sec-title">${sec.title}（${sec.tags.length}）</span>
-      <button class="side-collapse" onclick="setSideCollapsed(true)" title="${lang==='zh'?'收起功能按鈕，只留分類':'Collapse buttons'}">« ${lang==='zh'?'收起':'Collapse'}</button>
+      <span class="side-btns"><button class="side-kb" onclick="sheetToKeyboard()" title="${lang==='zh'?'收起功能並叫出鍵盤':'Close and open keyboard'}">⌨ ${lang==='zh'?'鍵盤':'Keyboard'}</button><button class="side-collapse" onclick="sideCollapseClick()" title="${lang==='zh'?'收起':'Collapse'}"><span class="sc-d">«</span><span class="sc-m">⌄</span> ${lang==='zh'?'收起':'Collapse'}</button></span>
     </div>
     <div class="section-body" id="sec-${sec.key}"></div>`;
     const body=grp.querySelector('.section-body');
@@ -1643,6 +1741,7 @@ function buildLeftPanel(){
   rail.children[_sideActive].classList.add('on');
   pan.children[_sideActive].classList.add('active');
   document.body.classList.toggle('side-collapsed',_sideCollapsed);
+  buildMobileDock(sections);
 }
 
 /* ═══════════════════════════════════════════
@@ -2823,6 +2922,7 @@ function _buildMoveTrack(viewport,track,item){
    INIT
 ═══════════════════════════════════════════ */
 buildLeftPanel();
+initMobileKeyboard();
 // Restore editor content
 try{
   const saved=localStorage.getItem('liujin_editor_content');
