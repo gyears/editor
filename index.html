@@ -574,14 +574,20 @@ textarea#editor.dragging{border:2px dashed var(--gold)!important;}
   .side-pan .side-kb { display:inline-block; background:none; border:1px solid var(--border); border-radius:12px; color:var(--text2); font-family:inherit; font-size:11px; padding:3px 12px; touch-action:manipulation; }
   .side-collapse .sc-d { display:none; }
   .side-collapse .sc-m { display:inline; }
-  @media (max-height:700px) { body.sheet-open .panel-mid > .panel-header, body.sheet-open .editor-footer { display:none; } }
+  @media (max-height:700px) { body.sheet-open .editor-footer { display:none; } }
   body.kb-open.kb-nometrics .format-toolbar { order:0; border-top:none; border-bottom:1px solid var(--border); }
   .format-toolbar { display:none; }
   body.fmt-open .format-toolbar { display:flex; }
   body.kb-open .format-toolbar { display:flex; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; order:8; border-top:1px solid var(--border); }
   body.kb-open .format-toolbar .fmt-plus { display:inline-flex; background:var(--gold); color:#000; font-weight:700; border-color:var(--gold); }
   body.kb-open textarea#editor { order:5; }
-  body.kb-open .panel-mid > .panel-header, body.kb-open .editor-footer { display:none; }
+  body.kb-open .editor-footer { display:none; }  /* 編輯器標題列（簡→繁、選擇清除…）在輸入時保留，選取文字時要用 */
+  @media (max-height:480px) { body.kb-open header, body.sheet-open header { display:none; } }  /* 手機橫放等矮螢幕：輸入或開抽屜時暫時收起最上面的 App 標題列，讓出空間 */
+  @media (max-width:400px) {  /* 窄手機：編輯器標題列隱藏裝飾標題並縮緊按鈕，盡量維持一行 */
+    .panel-mid > .panel-header h3 { display:none; }
+    .panel-mid > .panel-header { padding:5px 6px; }
+    .panel-mid > .panel-header .btn { padding:4px 6px; }
+  }
   body.kb-open .float-btns, body.kb-open .float-btns-merged, body.sheet-open .float-btns, body.sheet-open .float-btns-merged { display:none !important; }
 }
 </style>
@@ -1613,10 +1619,18 @@ function dockPick(i){
 /* ⌨ 鍵盤：一步完成「收起抽屜＋叫出鍵盤」，保留原本的選取範圍/游標位置 */
 function sheetToKeyboard(){
   const e=document.getElementById('editor');if(!e)return;
-  const s=e.selectionStart,t=e.selectionEnd;
+  const s=e.selectionStart,t=e.selectionEnd,wasFocused=document.activeElement===e;
   document.body.classList.remove('sheet-open');setEditorKb(true);syncDock();
-  if(document.activeElement===e)e.blur();
-  e.focus();try{e.setSelectionRange(s,t);}catch(_){}
+  const restore=()=>{e.focus();try{e.setSelectionRange(s,t);}catch(_){}};
+  if(wasFocused){
+    /* 輸入框已聚焦（抽屜開著時被點過，inputmode=none）：iOS 直接 blur→focus 不會重新叫出鍵盤。
+       作法：在點擊當下先聚焦一個暫時的隱形輸入框（一定會彈出鍵盤），再把焦點轉回輸入框，鍵盤會維持 */
+    const tmp=document.createElement('input');
+    tmp.type='text';tmp.tabIndex=-1;tmp.setAttribute('aria-hidden','true');
+    tmp.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none;';
+    document.body.appendChild(tmp);tmp.focus();
+    setTimeout(()=>{restore();tmp.remove();},80);
+  }else{restore();}
   if(window.updateMobileKb){window.updateMobileKb();setTimeout(window.updateMobileKb,350);setTimeout(window.updateMobileKb,700);}
 }
 function dockFmt(){document.body.classList.toggle('fmt-open');syncDock();}
